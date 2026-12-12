@@ -2854,7 +2854,10 @@ pub fn toolbar(
         if keys == Some(i) {
             winui::keys_with(ui.ctx(), resp.id);
             let square = Rect::from_min_size(pos2(x, btn_y), vec2(total, btn_h));
-            winui::focus_ring(&p, winui::rect(square.shrink(3.0)));
+            // The compact look's button is already inside the band: a ring 3 px further in ran
+            // through a drop-down's arrow.
+            let inset = if compact { 1.0 } else { 3.0 };
+            winui::focus_ring(&p, winui::rect(square.shrink(inset)));
         }
         x += total;
     }
