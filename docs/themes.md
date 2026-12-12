@@ -140,6 +140,8 @@ focus = "ring"
 - **`[sizes]`** — corner radii, border widths, font sizes and row heights, in pixels.
 - **`[controls]`** — the shape of text boxes, check boxes, buttons, progress bars, scroll bars,
   column headers, the focus mark and the title bar, and the menus' font.
+- **`[layout]`** — how the main window's toolbar and sidebar are laid out
+  ([below](#the-layout)).
 - **`[chrome]`** — the title bar MDM draws: its buttons' sizes, places and colours, the title's
   place ([below](#the-title-bar)).
 - **`icons`** — `color`, `mono` (one colour) or `accent`.
@@ -154,6 +156,27 @@ A key MDM doesn't know, or a value it can't read, is skipped and written to MDM'
 folder beside the themes folder), so a file made for a newer MDM still loads. A file that isn't
 valid TOML or JSON doesn't load, and the log says why. A file named like a built-in theme
 (`metro.toml`) is passed over: give yours a name of its own.
+
+### The layout
+
+A theme can change how the main window is arranged, not only how it is drawn. Each key of
+`[layout]` takes one of two values, and a key a file leaves out keeps the layout of the theme it
+inherits:
+
+```toml
+[layout]
+toolbar = "compact"
+sidebar = "source-list"
+```
+
+- **`toolbar`** — `labels` (the default): every button is an icon with its name under it.
+  `compact`: icons alone, in a single slim row.
+- **`sidebar`** — `tree` (the default): the categories as a tree you open and close.
+  `source-list`: the categories as a plain list under section headings.
+
+Three sizes go with them, set in `[sizes]`: `tree.row` (a sidebar row's height, 16 by default),
+`tree.indent` (how far each level of the tree steps in, 19) and `toolbar.icon` (a toolbar icon's
+size, 24).
 
 ### The title bar
 

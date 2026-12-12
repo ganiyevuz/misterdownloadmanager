@@ -523,6 +523,17 @@ pub fn parse(
                 }
                 None => warnings.push("controls: not a table".into()),
             },
+            "layout" => match value.as_object() {
+                Some(table) => {
+                    for (k, v) in table {
+                        let ok = v.as_str().is_some_and(|v| theme.layout.set(k, v));
+                        if !ok {
+                            warnings.push(format!("layout.{k}: {v} is not an option of it"));
+                        }
+                    }
+                }
+                None => warnings.push("layout: not a table".into()),
+            },
             "colors" | "colours" => {
                 colors(key, value, &mut theme.light, &mut warnings);
                 colors(key, value, &mut theme.dark, &mut warnings);
@@ -702,7 +713,7 @@ fn gradient(v: &Value, rows: &mut [egui::Color32; 13]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::palette::CLASSIC;
+    use crate::palette::{CLASSIC, Layout, SidebarLook, ToolbarLook};
     use egui::Color32;
 
     /// [`super::load_in`], pywal's file not followed.
@@ -718,6 +729,65 @@ mod tests {
     fn toml_theme(id: &str, text: &str) -> Result<Loaded, String> {
         let v: Value = toml::from_str(text).map_err(|e| e.to_string())?;
         parse(id, &v, |base| load_in(Path::new("nowhere"), base, 1))
+    }
+
+    fn read_text(text: &str) -> Loaded {
+        toml_theme("t", text).unwrap()
+    }
+
+    /// The classic look with a compact toolbar and a source-list sidebar.
+    fn compact_parent() -> Theme {
+        let mut t = CLASSIC.clone();
+        t.layout = Layout {
+            toolbar: ToolbarLook::Compact,
+            sidebar: SidebarLook::SourceList,
+        };
+        t
+    }
+
+    fn read_over(parent: Theme, text: &str) -> Loaded {
+        let v: Value = toml::from_str(text).unwrap();
+        parse("c", &v, |_| {
+            Ok(Loaded {
+                theme: parent,
+                warnings: Vec::new(),
+            })
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn a_theme_file_sets_its_layout() {
+        let l = read_text(
+            "name = \"T\"\n[layout]\ntoolbar = \"compact\"\nsidebar = \"source-list\"\n[sizes]\n\"tree.row\" = 24\n\"toolbar.icon\" = 20",
+        );
+        assert!(l.warnings.is_empty(), "{:?}", l.warnings);
+        assert_eq!(l.theme.layout.toolbar, ToolbarLook::Compact);
+        assert_eq!(l.theme.layout.sidebar, SidebarLook::SourceList);
+        assert_eq!(
+            (l.theme.metrics.tree_row, l.theme.metrics.toolbar_icon),
+            (24.0, 20.0)
+        );
+    }
+
+    #[test]
+    fn an_unknown_layout_warns_and_keeps_the_default() {
+        let l = read_text("name = \"T\"\n[layout]\ntoolbar = \"tiny\"\nshelf = \"left\"");
+        assert_eq!(l.warnings.len(), 2, "{:?}", l.warnings);
+        assert!(l.warnings.iter().any(|w| w.contains("toolbar")));
+        assert_eq!(l.theme.layout, Layout::CLASSIC);
+    }
+
+    #[test]
+    fn a_layout_is_inherited_and_overridden() {
+        let child = read_over(compact_parent(), "name = \"C\"");
+        assert_eq!(child.theme.layout.toolbar, ToolbarLook::Compact);
+        let back = read_over(
+            compact_parent(),
+            "name = \"C\"\n[layout]\ntoolbar = \"labels\"",
+        );
+        assert_eq!(back.theme.layout.toolbar, ToolbarLook::Labels);
+        assert_eq!(back.theme.layout.sidebar, SidebarLook::SourceList);
     }
 
     #[test]

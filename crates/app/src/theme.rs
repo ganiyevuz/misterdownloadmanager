@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use crate::palette::{CLASSIC, Metrics, Palette, Theme};
+use crate::palette::{CLASSIC, Layout, Metrics, Palette, Theme};
 
 static DARK: AtomicBool = AtomicBool::new(true);
 
@@ -54,6 +54,13 @@ pub fn colors() -> &'static Palette {
 /// The active theme's sizes.
 pub fn metrics() -> &'static Metrics {
     &current().metrics
+}
+
+/// The active theme's layout of the main window's toolbar and sidebar.
+// dead-code-ok: the toolbar and sidebar painters read it from the next task on.
+#[allow(dead_code)]
+pub fn layout() -> Layout {
+    current().layout
 }
 
 /// Is what is drawn now a dark surface (light text on dark)? The classic look's dark variant

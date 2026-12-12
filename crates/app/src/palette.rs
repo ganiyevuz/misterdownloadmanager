@@ -436,6 +436,9 @@ metrics! {
     tooltip_margin_x: "tooltip.margin-x", "A tooltip's left and right padding" = 9.0;
     tooltip_margin_top: "tooltip.margin-top", "A tooltip's top padding" = 6.0;
     tooltip_margin_bottom: "tooltip.margin-bottom", "A tooltip's bottom padding" = 7.0;
+    tree_row: "tree.row", "Height of a row in the sidebar's category tree" = 16.0;
+    tree_indent: "tree.indent", "How far each level of the sidebar's tree is indented" = 19.0;
+    toolbar_icon: "toolbar.icon", "Size of a toolbar button's icon" = 24.0;
 }
 
 /// How the outline icons (toolbar, Options pages, helpers) are inked.
@@ -608,6 +611,51 @@ pub enum FocusLook {
     Frame,
 }
 
+/// How the main window's toolbar is laid out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolbarLook {
+    /// Each button an icon with its label under it.
+    Labels,
+    /// Icons alone, in a single compact row.
+    Compact,
+}
+
+/// How the main window's sidebar is laid out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SidebarLook {
+    /// A tree of categories with expanders.
+    Tree,
+    /// A flat source list of sections and their items.
+    SourceList,
+}
+
+/// Which layout the main window takes (a theme file's `[layout]`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    pub toolbar: ToolbarLook,
+    pub sidebar: SidebarLook,
+}
+
+impl Layout {
+    pub const CLASSIC: Self = Self {
+        toolbar: ToolbarLook::Labels,
+        sidebar: SidebarLook::Tree,
+    };
+
+    /// Sets the layout choice with this key to the option named `value`; false when either is
+    /// unknown.
+    pub fn set(&mut self, key: &str, value: &str) -> bool {
+        match (key, value) {
+            ("toolbar", "labels") => self.toolbar = ToolbarLook::Labels,
+            ("toolbar", "compact") => self.toolbar = ToolbarLook::Compact,
+            ("sidebar", "tree") => self.sidebar = SidebarLook::Tree,
+            ("sidebar", "source-list") => self.sidebar = SidebarLook::SourceList,
+            _ => return false,
+        }
+        true
+    }
+}
+
 impl Controls {
     pub const CLASSIC: Self = Self {
         field_focus: FieldFocus::Line,
@@ -681,6 +729,8 @@ pub struct Theme {
     pub icon_set: Option<Cow<'static, str>>,
     /// How each kind of control is drawn.
     pub controls: Controls,
+    /// How the main window's toolbar and sidebar are laid out.
+    pub layout: Layout,
     /// Its window chrome, where its file set any (`[chrome]`); None: the preset its
     /// `controls.caption` names (`crate::chromespec`).
     pub chrome: Option<std::sync::Arc<crate::chromespec::Chrome>>,
@@ -703,6 +753,7 @@ pub static CLASSIC: Theme = Theme {
     icons: IconStyle::Color,
     icon_set: None,
     controls: Controls::CLASSIC,
+    layout: Layout::CLASSIC,
     chrome: None,
 };
 
@@ -777,6 +828,33 @@ pub fn to_hex(c: Color32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_classic_layout_is_todays() {
+        assert_eq!(CLASSIC.layout, Layout::CLASSIC);
+        assert_eq!(Layout::CLASSIC.toolbar, ToolbarLook::Labels);
+        assert_eq!(Layout::CLASSIC.sidebar, SidebarLook::Tree);
+        let m = Metrics::CLASSIC;
+        assert_eq!(
+            (m.tree_row, m.tree_indent, m.toolbar_icon),
+            (16.0, 19.0, 24.0)
+        );
+        for t in builtins() {
+            assert_eq!(t.layout, Layout::CLASSIC, "{}", t.id);
+        }
+    }
+
+    #[test]
+    fn a_layout_is_set_by_key() {
+        let mut l = Layout::CLASSIC;
+        assert!(l.set("toolbar", "compact") && l.set("sidebar", "source-list"));
+        assert_eq!(
+            (l.toolbar, l.sidebar),
+            (ToolbarLook::Compact, SidebarLook::SourceList)
+        );
+        assert!(!l.set("toolbar", "tiny") && !l.set("menu-bar", "system"));
+        assert_eq!(l.toolbar, ToolbarLook::Compact);
+    }
 
     #[test]
     fn every_role_and_size_has_one_key() {
