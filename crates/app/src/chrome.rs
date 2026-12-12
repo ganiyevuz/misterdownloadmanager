@@ -2942,6 +2942,13 @@ pub fn tree_row_rect(area: Rect, k: f32, row: f32, source_list: bool) -> Rect {
     )
 }
 
+/// The origin the expander glyphs (box or chevron, their patch and their hit area) are drawn
+/// from: the tree's `ox`, moved with the indent so the glyph stays beside its row's icon
+/// (today's 19 px indent leaves it where it was).
+fn expander_x(ox: f32, indent: f32) -> f32 {
+    ox + indent - 19.0
+}
+
 pub enum TreeEvent {
     Select(usize),
     Toggle(usize),
@@ -3240,6 +3247,7 @@ pub fn categories(
     }
 
     let dy = ((row_h - 16.0) / 2.0).floor();
+    let ex = expander_x(o.x, indent);
     for (k, r) in rows.iter().enumerate() {
         let top = row_top(k);
         // Rows outside the viewport (icons are not clipped by `tp`).
@@ -3279,12 +3287,12 @@ pub fn categories(
             if crate::theme::colors().tree_chevrons {
                 // Over the connectors the classic tree has; the source list has none.
                 if !source_list {
-                    winui::fill_l(&tp, o.x + 11.0, top, o.x + 26.0, top + 15.0, TREE_BG());
+                    winui::fill_l(&tp, ex + 11.0, top, ex + 26.0, top + 15.0, TREE_BG());
                 }
-                chevron(&tp, o.x, top, open, r.selected);
+                chevron(&tp, ex, top, open, r.selected);
             } else {
                 // Classic box; nothing opaque around it, so connectors run up to it.
-                expander_box(&tp, o.x, top, open);
+                expander_box(&tp, ex, top, open);
             }
         }
         // Icons placed, not mirrored.
@@ -3393,7 +3401,7 @@ pub fn categories(
         if resp.clicked() {
             let on_expander = resp.interact_pointer_pos().is_some_and(|q| {
                 let x = winui::mx(q.x);
-                x >= o.x + 11.0 && x <= o.x + 26.0
+                x >= ex + 11.0 && x <= ex + 26.0
             });
             event = Some(if on_expander && r.expander.is_some() {
                 TreeEvent::Toggle(k)
@@ -3615,7 +3623,19 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
 mod tests {
     use crate::palette::{Metrics, ToolbarLook};
 
-    use super::{compact_buttons, toolbar_band, tree_row_rect};
+    use super::{compact_buttons, expander_x, toolbar_band, tree_row_rect};
+
+    #[test]
+    fn the_expander_follows_the_indent() {
+        // Today's 19 px indent: the glyph's origin is the tree's own, its patch 11 .. 26.
+        assert_eq!(expander_x(6.0, 19.0), 6.0);
+        // 16 px: three pixels nearer, and the gap to the level-0 icon (11 + indent) is the
+        // same 4 px as today's.
+        assert_eq!(expander_x(6.0, 16.0), 3.0);
+        for indent in [19.0, 16.0] {
+            assert_eq!(11.0 + indent - (expander_x(0.0, indent) + 26.0), 4.0);
+        }
+    }
 
     #[test]
     fn a_source_list_row_is_inset_and_as_tall_as_the_theme_says() {
