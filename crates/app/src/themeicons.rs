@@ -583,6 +583,40 @@ static SETS: LazyLock<Mutex<HashMap<String, Arc<Set>>>> = LazyLock::new(|| {
             "tb-scheduler.png", "tb-start-queue.png", "tb-stop-all.png", "tb-stop-queue.png",
             "tb-stop.png", "tb-preview.png", "ui-to-tray.png"]);
     sets.insert("aqua".to_owned(), Arc::new(Set::from_files(aqua, false)));
+    // MDM's own (assets/themes/sequoia/icons/SOURCES.txt): one-colour line icons drawn for the
+    // Sequoia theme, white, tinted with the theme's text colour. No file types: the system's
+    // icons show there, the classic ones standing in.
+    let sequoia = builtin_files!("sequoia";
+        16: ["cat-all-symbolic.svg", "cat-compressed-symbolic.svg", "cat-documents-symbolic.svg",
+            "cat-finished-symbolic.svg", "cat-folder-open-symbolic.svg", "cat-folder-symbolic.svg",
+            "cat-music-symbolic.svg", "cat-programs-symbolic.svg", "cat-queues-symbolic.svg",
+            "cat-torrents-symbolic.svg", "cat-unfinished-symbolic.svg", "cat-video-symbolic.svg",
+            "misc-down-symbolic.svg", "misc-emblem-ok-symbolic.svg", "misc-remove-symbolic.svg",
+            "misc-up-symbolic.svg", "st-checking-symbolic.svg", "st-complete-symbolic.svg",
+            "st-downloading-symbolic.svg", "st-error-symbolic.svg", "st-paused-symbolic.svg",
+            "st-queued-symbolic.svg", "st-seeding-symbolic.svg", "tb-add-torrent-symbolic.svg",
+            "tb-add-url-symbolic.svg", "tb-delete-completed-symbolic.svg",
+            "tb-delete-missing-symbolic.svg", "tb-delete-symbolic.svg", "tb-options-symbolic.svg",
+            "tb-preview-symbolic.svg", "tb-resume-symbolic.svg", "tb-scheduler-symbolic.svg",
+            "tb-start-queue-symbolic.svg", "tb-stop-all-symbolic.svg", "tb-stop-queue-symbolic.svg",
+            "tb-stop-symbolic.svg", "ui-to-tray-symbolic.svg"];
+        24: ["cat-all-symbolic.svg", "cat-compressed-symbolic.svg", "cat-documents-symbolic.svg",
+            "cat-finished-symbolic.svg", "cat-folder-open-symbolic.svg", "cat-folder-symbolic.svg",
+            "cat-music-symbolic.svg", "cat-programs-symbolic.svg", "cat-queues-symbolic.svg",
+            "cat-torrents-symbolic.svg", "cat-unfinished-symbolic.svg", "cat-video-symbolic.svg",
+            "misc-down-symbolic.svg", "misc-emblem-ok-symbolic.svg", "misc-remove-symbolic.svg",
+            "misc-up-symbolic.svg", "st-checking-symbolic.svg", "st-complete-symbolic.svg",
+            "st-downloading-symbolic.svg", "st-error-symbolic.svg", "st-paused-symbolic.svg",
+            "st-queued-symbolic.svg", "st-seeding-symbolic.svg", "tb-add-torrent-symbolic.svg",
+            "tb-add-url-symbolic.svg", "tb-delete-completed-symbolic.svg",
+            "tb-delete-missing-symbolic.svg", "tb-delete-symbolic.svg", "tb-options-symbolic.svg",
+            "tb-preview-symbolic.svg", "tb-resume-symbolic.svg", "tb-scheduler-symbolic.svg",
+            "tb-start-queue-symbolic.svg", "tb-stop-all-symbolic.svg", "tb-stop-queue-symbolic.svg",
+            "tb-stop-symbolic.svg", "ui-to-tray-symbolic.svg"]);
+    sets.insert(
+        "sequoia".to_owned(),
+        Arc::new(Set::from_files(sequoia, true)),
+    );
     Mutex::new(sets)
 });
 
@@ -816,7 +850,9 @@ mod tests {
     fn a_need_added_later_is_drawn_by_every_built_in_set() {
         for (need, stand_in) in STAND_INS {
             assert!(NEEDS.iter().any(|(n, _)| n == need), "{need}");
-            for name in ["metro", "adwaita", "breeze", "luna", "aero", "aqua"] {
+            for name in [
+                "metro", "adwaita", "breeze", "luna", "aero", "aqua", "sequoia",
+            ] {
                 let set = set(name).unwrap();
                 assert!(
                     set.has(need) || set.has(stand_in),
@@ -825,6 +861,33 @@ mod tests {
             }
         }
         assert!(set("metro").unwrap().has("st-checking"));
+    }
+
+    /// Sequoia draws every toolbar, sidebar and state icon (a need added later through its
+    /// stand-in), each a one-colour line drawing.
+    #[test]
+    fn sequoia_draws_the_toolbar_the_sidebar_and_the_states() {
+        let set = set("sequoia").unwrap();
+        for (need, _) in NEEDS {
+            if need.starts_with("tb-")
+                || need.starts_with("cat-")
+                || need.starts_with("st-")
+                || need.starts_with("misc-")
+            {
+                assert!(
+                    set.has(need) || STAND_INS.iter().any(|(n, s)| n == need && set.has(s)),
+                    "{need}"
+                );
+            }
+        }
+        // Every file a one-colour drawing in white, all of it taking the ink.
+        for ((need, px), f) in &set.files {
+            assert!(f.mono && !f.png, "{need} {px}");
+            let inked = inked(&f.bytes, "#123456");
+            let text = std::str::from_utf8(&inked).unwrap();
+            assert!(text.contains("#123456"), "{need} {px}");
+            assert!(!text.contains("#ffffff"), "{need} {px}");
+        }
     }
 
     /// A one-colour picture as the set holds it: its greys white, so the ink tints them.
@@ -894,7 +957,9 @@ mod tests {
     #[test]
     fn every_built_in_icon_file_is_a_need_and_carried() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/themes");
-        for name in ["metro", "adwaita", "breeze", "luna", "aero", "aqua"] {
+        for name in [
+            "metro", "adwaita", "breeze", "luna", "aero", "aqua", "sequoia",
+        ] {
             let carried = set(name).unwrap();
             let mut n = 0;
             for px in SIZES {
@@ -926,7 +991,9 @@ mod tests {
     /// drawing's largest scales cleanly), so no picture is stretched.
     #[test]
     fn pictures_come_in_every_size_the_loader_asks_for() {
-        for name in ["metro", "adwaita", "breeze", "luna", "aero", "aqua"] {
+        for name in [
+            "metro", "adwaita", "breeze", "luna", "aero", "aqua", "sequoia",
+        ] {
             let set = set(name).unwrap();
             for (need, _) in NEEDS {
                 let sizes: Vec<u32> = SIZES

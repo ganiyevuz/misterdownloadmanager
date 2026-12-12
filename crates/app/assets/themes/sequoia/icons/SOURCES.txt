@@ -1,0 +1,53 @@
+The Sequoia theme's icon set.
+
+MDM's own: one-colour line icons drawn for Mister Download Manager from plain geometry (lines,
+arcs, rounded rectangles), written by hand as SVG. No third-party source: not one of Apple's
+symbols or icons, or any other project's or download manager's, is used, traced or copied.
+GPL-3.0-or-later, as MDM (its LICENSE, at the top of the repository).
+
+Each file is named for the need MDM uses it for (crates/app/src/themeicons.rs lists them), at two
+sizes: 16/<need>-symbolic.svg (stroke 1.25) and 24/<need>-symbolic.svg (stroke 1.5, drawn at 24
+pixels and up). Straight edges sit on the half-pixel grid with a pixel of margin. Each is drawn in
+white, a one-colour icon that MDM draws in the theme's text colour, as GNOME and KDE recolour
+theirs.
+
+The set covers the toolbar, the categories, the states, the scheduler's buttons, the check badge
+and Hide to the notification area. The file types (ft-*) are not drawn: the system's file icons
+show there, and the classic ones stand in. The title bar's Minimize, Maximize, Restore and Close
+are drawn by the theme's title bar itself.
+
+What each one is:
+  tb-add-url: a chain link with a plus
+  tb-add-torrent: a horseshoe magnet with a plus
+  tb-resume: a triangle
+  tb-stop: a rounded square
+  tb-stop-all: two rounded squares, one behind the other
+  tb-delete: a bin
+  tb-delete-completed: a bin with a tick in it
+  tb-delete-missing: a bin with a question mark in it
+  tb-options: a gear
+  tb-scheduler: an alarm clock
+  tb-start-queue: a list with a triangle
+  tb-stop-queue: a list with a square
+  tb-preview: a window with a pane at its side (mirrored where the pane is on the left)
+  cat-all: an in-tray
+  cat-unfinished: the tray with an arrow going down into it
+  cat-finished: the tray with a tick over it
+  cat-compressed: a box closed with a zip
+  cat-documents: a page with a folded corner and lines of text
+  cat-music: two notes under one beam
+  cat-video: a frame of film
+  cat-programs: an application's window
+  cat-torrents: a horseshoe magnet
+  cat-queues: a bulleted list
+  cat-folder, cat-folder-open: a folder, closed and open
+  misc-emblem-ok: a disc with a tick cut out of it (the check badge, drawn small)
+  misc-up, misc-down: a chevron up, down
+  misc-remove: a cross
+  st-downloading, st-seeding: an arrow down, up
+  st-complete: a tick
+  st-paused: two bars
+  st-error: a cross
+  st-queued: a clock
+  st-checking: an arrow going round
+  ui-to-tray: a window with a chevron going down to a bar
