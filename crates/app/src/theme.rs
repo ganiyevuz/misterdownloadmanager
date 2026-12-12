@@ -57,8 +57,6 @@ pub fn metrics() -> &'static Metrics {
 }
 
 /// The active theme's layout of the main window's toolbar and sidebar.
-// dead-code-ok: the toolbar and sidebar painters read it from the next task on.
-#[allow(dead_code)]
 pub fn layout() -> Layout {
     current().layout
 }
