@@ -39,6 +39,9 @@ radius = 6
 "tree.row" = 24
 "tree.indent" = 16
 "toolbar.icon" = 20
+# macOS's text size for menus and the main window's text, and egui's body text (tooltips).
+"font.ui" = 13
+"font.body" = 13
 
 [seeds.light]
 background = "#ececec"
