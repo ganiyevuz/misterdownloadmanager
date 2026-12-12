@@ -320,6 +320,8 @@ palette! {
     tree_lines: "tree.lines", "The tree's dotted connectors" = grey(0x6d), grey(0x6d);
     tree_expander: "tree.expander", "The tree's chevrons, where the variant draws them" = grey(0xff), grey(0x1a);
     tree_frame: "tree.frame", "The categories pane's frame" = grey(0xdc), grey(0xdc);
+    tree_selection: "tree.selection", "The source list's chosen row, the window active" = rgb(0x00, 0x78, 0xd4), rgb(0x00, 0x78, 0xd4);
+    tree_selection_text: "tree.selection.text", "Text on the source list's chosen row" = grey(0xff), grey(0xff);
     // ---- progress window ----
     status_value: "progress.status", "The progress window's Status value" = grey(0xff), rgb(0x00, 0x00, 0xff);
     connections: "progress.connections", "The progress window's connections table's background (transparent: a list's, the field's)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
@@ -950,6 +952,7 @@ mod tests {
                     ("text / list", p.text, p.list),
                     ("menu text / menu", p.menu_text, p.menu),
                     ("selection", p.selection_text, p.selection),
+                    ("tree selection", p.tree_selection_text, p.tree_selection),
                     ("button text", p.button_text, p.button),
                     ("muted / window", p.muted, p.window),
                 ];

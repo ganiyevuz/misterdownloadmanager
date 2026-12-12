@@ -8,7 +8,7 @@
 use egui::{Color32, Pos2, Rect, Stroke, Ui, pos2, vec2};
 
 use crate::icons::Icon;
-use crate::palette::ToolbarLook;
+use crate::palette::{SidebarLook, ToolbarLook};
 use crate::scrollbar;
 use crate::winui::{self, text_font, text_width_font};
 
@@ -2932,6 +2932,16 @@ fn count_text(n: usize) -> String {
     format!("({})", crate::i18n::integer(n as u64))
 }
 
+/// Row `k`'s rectangle in the Categories tree's `area` (`k` fractional while scrolling, `row`
+/// tall): the pane's full width for the tree, inset 6 px at both sides for the source list.
+pub fn tree_row_rect(area: Rect, k: f32, row: f32, source_list: bool) -> Rect {
+    let inset = if source_list { 6.0 } else { 0.0 };
+    Rect::from_min_size(
+        pos2(area.left() + inset, area.top() + row * k),
+        vec2(area.width() - 2.0 * inset, row),
+    )
+}
+
 pub enum TreeEvent {
     Select(usize),
     Toggle(usize),
@@ -2998,7 +3008,58 @@ pub fn side_pane(
     cr.clicked()
 }
 
-/// The Categories pane: frame x 6 .. `right` (IDM: 148, resizable by the splitter), caption, close "x", tree (rows 16 px, indent 19).
+/// The source list's caption: no frame, no line under it, the title small in the secondary
+/// text colour, and the close "x" only while the pointer is over the caption or the tree has the
+/// keys. Laid out in English like [`side_pane`]. Returns whether the "x" was clicked.
+fn source_caption(
+    ui: &Ui,
+    left: f32,
+    right: f32,
+    top: f32,
+    caption: &str,
+    key: &str,
+    keys: bool,
+) -> bool {
+    let p = ui.painter();
+    let font = egui::FontId {
+        size: crate::theme::font_size(crate::theme::metrics().font_small),
+        ..winui::tahoma()
+    };
+    let band = winui::rect(Rect::from_min_max(pos2(left, top), pos2(right, top + 18.0)));
+    let close = winui::rect(Rect::from_min_size(
+        pos2(right - 19.0, top + 2.0),
+        vec2(16.0, 15.0),
+    ));
+    let cr = ui.interact(
+        close,
+        egui::Id::unique((key, "close")),
+        winui::pointer_only(),
+    );
+    let shown_x = keys || cr.hovered() || ui.rect_contains_pointer(band);
+    let shown = winui::ellipsize(p, &font, caption, right - 21.0 - (left + 6.0));
+    let drawn = text_font(p, font, left + 6.0, top + 13.0, &shown, winui::MUTED());
+    if shown != caption {
+        winui::full_on_hover(ui, drawn, (key, "caption"), caption);
+    }
+    // i18n: tooltip of the × that closes the Categories pane
+    let cr = cr.on_hover_text(crate::i18n::t("Close"));
+    if shown_x {
+        if let Some(c) = winui::subtle_fill(winui::State::of(&cr, true), crate::theme::colors()) {
+            p.rect_filled(close, crate::theme::metrics().part_radius, c);
+        }
+        text_font(
+            p,
+            winui::arial_bold(),
+            right - 15.0,
+            top + 13.0,
+            crate::i18n::t("x"),
+            winui::MUTED(),
+        );
+    }
+    cr.clicked()
+}
+
+/// The Categories pane: frame x 6 .. `right` (IDM: 148, resizable by the splitter), caption, close "x", tree (rows and indent from the theme: 16 px and 19 by default).
 pub fn categories(
     ui: &mut Ui,
     icons: &mut ShellIcons,
@@ -3014,15 +3075,28 @@ pub fn categories(
     // i18n: title of the side pane that lists the categories
     let caption = crate::i18n::t("Categories");
     let mut event = None;
-    if side_pane(
-        ui,
-        o.x + 6.0,
-        right,
-        y0,
-        bottom - 5.0,
-        caption,
-        "categories",
-    ) {
+    let source_list = crate::theme::layout().sidebar == SidebarLook::SourceList;
+    let (row_h, indent) = {
+        let m = crate::theme::metrics();
+        (m.tree_row, m.tree_indent)
+    };
+    // The x of a level's icon (and of its text, 21 px on) from the pane's origin: 30 and 49 at
+    // the default indent.
+    let icon_off = |level: usize| 11.0 + indent * (level as f32 + 1.0);
+    let closed = if source_list {
+        source_caption(ui, o.x + 6.0, right, y0, caption, "categories", keys)
+    } else {
+        side_pane(
+            ui,
+            o.x + 6.0,
+            right,
+            y0,
+            bottom - 5.0,
+            caption,
+            "categories",
+        )
+    };
+    if closed {
         event = Some(TreeEvent::Close);
     }
     let tree = Rect::from_min_max(pos2(o.x + 8.0, y0 + 18.0), pos2(right - 3.0, bottom - 9.0));
@@ -3030,11 +3104,11 @@ pub fn categories(
 
     // Scroll bars (notes/ui-spec/scrollbars.md "Categories tree"): by rows vertically, by
     // pixels horizontally; each shows when the content overflows (Win32 rule).
-    let content_h = rows.len() as f32 * 16.0;
+    let content_h = rows.len() as f32 * row_h;
     let content_w = rows
         .iter()
         .map(|r| {
-            let text_x = if r.level == 0 { 51.0 } else { 70.0 };
+            let text_x = icon_off(r.level) + 21.0;
             let count = r.count.map_or(0.0, |n| {
                 5.0 + text_width_font(&p, winui::tahoma(), &count_text(n))
             });
@@ -3062,9 +3136,9 @@ pub fn categories(
         .ctx()
         .data(|d| d.get_temp::<(f32, f32)>(scroll_id))
         .unwrap_or_default();
-    let page_rows = (area.height() / 16.0).floor().max(1.0);
+    let page_rows = (area.height() / row_h).floor().max(1.0);
     if ui.rect_contains_pointer(winui::rect(tree)) {
-        vpos += winui::wheel_rows(ui, 16.0, page_rows);
+        vpos += winui::wheel_rows(ui, row_h, page_rows);
         hpos -= ui.input(|i| i.smooth_scroll_delta.x);
     }
     // A node newly chosen (the keys, a screen reader) out of view is brought into it: a screen
@@ -3087,7 +3161,7 @@ pub fn categories(
     // Everything below is laid out from a horizontally scrolled origin.
     let o = pos2(o.x - hpos, o.y);
     let tp = p.with_clip_rect(winui::rect(area));
-    let row_top = |k: usize| area.top() + 16.0 * (k as f32 - first_row);
+    let row_top = |k: usize| area.top() + row_h * (k as f32 - first_row);
     // Blank space (registered first, so the rows sit above it): the selected node's menu, at
     // the pointer (IDM places it beside the node; user decision: at the pointer).
     let blank = ui.interact(
@@ -3125,56 +3199,71 @@ pub fn categories(
 
     // Connector dots (#6d6d6d, every other pixel), painted first; expander boxes cover them.
     let roots: Vec<usize> = (0..rows.len()).filter(|&k| rows[k].level == 0).collect();
-    if let (Some(&first), Some(&last)) = (roots.first(), roots.last()) {
+    if !source_list && let (Some(&first), Some(&last)) = (roots.first(), roots.last()) {
         let mut y = row_top(first);
-        while y <= row_top(last) + 8.0 {
+        while y <= row_top(last) + row_h / 2.0 {
             if (y - tree.top()) as i32 % 2 == 0 {
-                winui::px_l(&tp, o.x + 19.0, y, TREE_LINES());
+                winui::px_l(&tp, o.x + indent, y, TREE_LINES());
             }
             y += 1.0;
         }
         for &k in &roots {
-            let mut x = o.x + 19.0;
-            while x <= o.x + 29.0 {
-                winui::px_l(&tp, x, row_top(k) + 8.0, TREE_LINES());
+            let mut x = o.x + indent;
+            while x <= o.x + indent + 10.0 {
+                winui::px_l(&tp, x, row_top(k) + row_h / 2.0, TREE_LINES());
                 x += 2.0;
             }
         }
     }
     for (k, r) in rows.iter().enumerate() {
-        if r.level == 1 {
-            let mut x = o.x + 38.0;
-            while x <= o.x + 48.0 {
-                winui::px_l(&tp, x, row_top(k) + 8.0, TREE_LINES());
+        if !source_list && r.level == 1 {
+            let mut x = o.x + 2.0 * indent;
+            while x <= o.x + 2.0 * indent + 10.0 {
+                winui::px_l(&tp, x, row_top(k) + row_h / 2.0, TREE_LINES());
                 x += 2.0;
             }
             let is_last = rows.get(k + 1).is_none_or(|n| n.level == 0);
             let start = row_top(k);
             let end = if is_last {
-                row_top(k) + 8.0
+                row_top(k) + row_h / 2.0
             } else {
-                row_top(k) + 15.0
+                row_top(k) + row_h - 1.0
             };
             let mut y = start;
             while y <= end {
                 if (y - tree.top()) as i32 % 2 == 0 {
-                    winui::px_l(&tp, o.x + 38.0, y, TREE_LINES());
+                    winui::px_l(&tp, o.x + 2.0 * indent, y, TREE_LINES());
                 }
                 y += 1.0;
             }
         }
     }
 
+    let dy = ((row_h - 16.0) / 2.0).floor();
     for (k, r) in rows.iter().enumerate() {
         let top = row_top(k);
         // Rows outside the viewport (icons are not clipped by `tp`).
         if top < area.top() || top >= area.bottom() {
             continue;
         }
-        let icon_x = o.x + if r.level == 0 { 30.0 } else { 49.0 };
-        let text_x = o.x + if r.level == 0 { 51.0 } else { 70.0 };
+        let icon_x = o.x + icon_off(r.level);
+        let text_x = icon_x + 21.0;
         let ext = text_width_font(&p, winui::tahoma(), crate::i18n::t(&r.label));
-        if r.selected {
+        // Icons, text and expander sit in the middle of a row taller than 16 px.
+        let top = top + dy;
+        // The chosen row's ink and its count's, on the source list's selection.
+        let (mut ink, mut count_ink) = (TEXT(), winui::MUTED());
+        if source_list && r.selected {
+            let rc = winui::rect(tree_row_rect(area, k as f32 - first_row, row_h, true));
+            let radius = crate::theme::metrics().control_radius;
+            if keys {
+                let c = crate::theme::colors();
+                tp.rect_filled(rc, radius, c.tree_selection);
+                (ink, count_ink) = (c.tree_selection_text, c.selection_muted);
+            } else {
+                tp.rect_filled(rc, radius, winui::SELECTED_INACTIVE());
+            }
+        } else if r.selected {
             // The inactive selection grey behind the label, in both modes (#f0f0f0 on the white
             // tree could not be seen).
             winui::fill_l(
@@ -3188,7 +3277,10 @@ pub fn categories(
         }
         if let Some(open) = r.expander {
             if crate::theme::colors().tree_chevrons {
-                winui::fill_l(&tp, o.x + 11.0, top, o.x + 26.0, top + 15.0, TREE_BG());
+                // Over the connectors the classic tree has; the source list has none.
+                if !source_list {
+                    winui::fill_l(&tp, o.x + 11.0, top, o.x + 26.0, top + 15.0, TREE_BG());
+                }
                 chevron(&tp, o.x, top, open, r.selected);
             } else {
                 // Classic box; nothing opaque around it, so connectors run up to it.
@@ -3215,9 +3307,9 @@ pub fn categories(
             text_x,
             top + 11.0,
             crate::i18n::t(&r.label),
-            TEXT(),
+            ink,
         );
-        if keys && r.selected {
+        if keys && r.selected && !source_list {
             winui::focus_ring(
                 &tp,
                 winui::rect(Rect::from_min_max(
@@ -3234,12 +3326,13 @@ pub fn categories(
                 text_x + ext + 5.0,
                 top + 11.0,
                 &count,
-                winui::MUTED(),
+                count_ink,
             );
         }
 
+        // The row's whole height, the same as it is drawn and scrolled by.
         let row = winui::rect(
-            Rect::from_min_size(pos2(area.left(), top), vec2(area.width(), 16.0)).intersect(area),
+            tree_row_rect(area, k as f32 - first_row, row_h, source_list).intersect(area),
         );
         let resp = rows_ui.interact(
             row,
@@ -3522,7 +3615,20 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
 mod tests {
     use crate::palette::{Metrics, ToolbarLook};
 
-    use super::{compact_buttons, toolbar_band};
+    use super::{compact_buttons, toolbar_band, tree_row_rect};
+
+    #[test]
+    fn a_source_list_row_is_inset_and_as_tall_as_the_theme_says() {
+        let area = Rect::from_min_size(pos2(10.0, 100.0), vec2(140.0, 300.0));
+        assert_eq!(
+            tree_row_rect(area, 2.0, 16.0, false),
+            Rect::from_min_size(pos2(10.0, 132.0), vec2(140.0, 16.0))
+        );
+        assert_eq!(
+            tree_row_rect(area, 2.0, 24.0, true),
+            Rect::from_min_size(pos2(16.0, 148.0), vec2(128.0, 24.0))
+        );
+    }
 
     #[test]
     fn the_toolbar_band_follows_the_layout() {

@@ -373,6 +373,8 @@ pub fn derive(s: &Seeds) -> Palette {
         tree_expander: text,
         tree_lines: toward(surface, 0.35),
         tree_frame: toward(bg, 0.16),
+        tree_selection: selection,
+        tree_selection_text: selection_text,
         status_value: text,
         connections: Color32::TRANSPARENT,
         progress_label_disabled: disabled,
