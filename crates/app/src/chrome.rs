@@ -2476,7 +2476,10 @@ pub fn toolbar_band(look: ToolbarLook, icon: f32) -> f32 {
 /// The compact toolbar's buttons, each as (left, width) from the band's leading edge: `count`
 /// buttons (`dropdowns[i]`: button `i` has a drop-down arrow) of an `icon` px icon, then the
 /// preview pane's `toggle` button when there is one: at the trailing end of a band `width` wide,
-/// else right after the last button when the end has no room for it.
+/// else right after the last button when the end has no room for it. A band narrower than the
+/// row (a narrow window, a large `toolbar.icon`): every button gives up some of the 8 px room at
+/// each side of its icon, down to 2, so they all stay in the window, as the labelled toolbar's
+/// labels give way.
 pub fn compact_buttons(
     count: usize,
     dropdowns: &[bool],
@@ -2484,9 +2487,25 @@ pub fn compact_buttons(
     width: f32,
     toggle: bool,
 ) -> Vec<(f32, f32)> {
-    let (button, arrow, gap) = (icon + 16.0, 15.0, 2.0);
+    let (arrow, gap, edge) = (15.0, 2.0, 6.0);
+    let drops = (0..count)
+        .filter(|&i| dropdowns.get(i).copied().unwrap_or(false))
+        .count();
+    let buttons = count + usize::from(toggle);
+    let gaps = if toggle {
+        count
+    } else {
+        count.saturating_sub(1)
+    };
+    let fixed = 2.0 * edge + drops as f32 * arrow + gaps as f32 * gap + buttons as f32 * icon;
+    let room = if buttons == 0 {
+        16.0
+    } else {
+        ((width - fixed) / buttons as f32).clamp(4.0, 16.0)
+    };
+    let button = icon + room;
     let mut out = Vec::with_capacity(count + 1);
-    let mut x = 6.0;
+    let mut x = edge;
     for i in 0..count {
         let drop = dropdowns.get(i).copied().unwrap_or(false);
         let w = button + if drop { arrow } else { 0.0 };
@@ -2494,7 +2513,7 @@ pub fn compact_buttons(
         x += w + gap;
     }
     if toggle {
-        out.push((x.max(width - button - 6.0), button));
+        out.push((x.max(width - button - edge), button));
     }
     out
 }
@@ -3736,6 +3755,25 @@ mod tests {
         assert_eq!(b[1], (44.0, 51.0));
         assert_eq!(b[2], (97.0, 36.0));
         assert_eq!(b[3], (600.0 - 36.0 - 6.0, 36.0)); // the toggle at the trailing end
+    }
+
+    #[test]
+    fn compact_buttons_squeeze_into_a_window_narrower_than_their_row() {
+        // Today's twelve buttons (three with an arrow) and the toggle: 549 px at a 20 px icon.
+        let drops = [
+            false, true, false, false, false, false, false, false, false, false, true, true,
+        ];
+        let wide = compact_buttons(12, &drops, 20.0, 600.0, true);
+        // Room enough: today's sizes (two arrows before the last button).
+        assert_eq!(wide[11], (6.0 + 11.0 * 38.0 + 2.0 * 15.0, 51.0));
+        let b = compact_buttons(12, &drops, 20.0, 520.0, true);
+        let (last_left, last_w) = b[12];
+        assert!(last_left + last_w <= 520.0 - 6.0, "{b:?}");
+        assert!(b.iter().all(|&(_, w)| w >= 24.0), "{b:?}");
+        // In order, without overlapping.
+        for pair in b.windows(2) {
+            assert!(pair[1].0 >= pair[0].0 + pair[0].1, "{b:?}");
+        }
     }
 
     // Review Focus 4
