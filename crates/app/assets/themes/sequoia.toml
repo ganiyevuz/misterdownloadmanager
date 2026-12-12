@@ -34,6 +34,8 @@ radius = 6
 "radius.popup" = 8
 "radius.egui" = 6
 "list.row" = 24
+# The list's icons and text in the middle of its taller rows.
+"list.row.inset" = 4
 "tree.row" = 24
 "tree.indent" = 16
 "toolbar.icon" = 20

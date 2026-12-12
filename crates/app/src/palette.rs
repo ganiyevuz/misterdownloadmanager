@@ -433,6 +433,7 @@ metrics! {
     font_body: "font.body", "egui's body text: tooltips, multi-line boxes" = 12.0;
     font_heading: "font.heading", "egui's headings" = 16.0;
     list_row: "list.row", "Height of a row in the download list" = 17.0;
+    list_row_inset: "list.row.inset", "How much lower a download list row's icons and text sit than in a 17-pixel row (half the extra height centres them)" = 0.0;
     list_header: "list.header", "Height of the download list's column headers" = 24.0;
     tooltip_width: "tooltip.width", "Where a tooltip's text wraps" = 320.0;
     tooltip_margin_x: "tooltip.margin-x", "A tooltip's left and right padding" = 9.0;
@@ -908,6 +909,9 @@ mod tests {
         // A check box's corners leave it a square: as round as a radio (6.5 on its 13 px), the
         // two read alike.
         assert!(m.check_radius <= 3.0, "{}", m.check_radius);
+        // The list's 16 px icons in the middle of its rows; every other theme keeps them at the top.
+        assert_eq!(m.list_row_inset, (m.list_row - 16.0) / 2.0);
+        assert_eq!(Metrics::CLASSIC.list_row_inset, 0.0);
         for c in [&t.light, &t.dark] {
             // One blue for the filled parts, side by side in a window (a list's selection, the
             // chosen sidebar row, the default button, a ticked box).

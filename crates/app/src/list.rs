@@ -21,6 +21,11 @@ pub fn header_h() -> f32 {
 pub fn row_h() -> f32 {
     crate::theme::metrics().list_row
 }
+/// How much lower a row's icons and text sit than at its top (the theme's size; 0 in the classic
+/// look, whose 17 px rows they fill): a taller row's theme centres them with it.
+fn row_inset() -> f32 {
+    crate::theme::metrics().list_row_inset
+}
 
 // The active theme's colours (crate::palette, #45).
 themed! {
@@ -1142,10 +1147,12 @@ pub fn show(
                     winui::SELECTED_INACTIVE(),
                 );
             }
+            // Where the row's icons and text start (`top` for its cells and their clips).
+            let ct = top + row_inset();
             for (c, x0, x1) in &cols {
                 // The file-type icon sits in the File Name column, wherever it is.
                 let tx = if *c == 0 {
-                    icons.paint_in(ui, &bp, row.icon.clone(), pos2(x0 + 4.0, top));
+                    icons.paint_in(ui, &bp, row.icon.clone(), pos2(x0 + 4.0, ct));
                     x0 + 22.0
                 } else if *c == STATUS {
                     let cell = Rect::from_min_max(pos2(*x0, top), pos2(*x1 - 1.0, top + row_h()));
@@ -1165,16 +1172,16 @@ pub fn show(
                             ui,
                             &clip,
                             crate::icons::private_mark(ink),
-                            screen(Rect::from_min_size(pos2(x, top), egui::vec2(16.0, 16.0))),
+                            screen(Rect::from_min_size(pos2(x, ct), egui::vec2(16.0, 16.0))),
                         );
                         x += 18.0;
                     }
                     // Its status icon before the text (#2008), in every theme; a warning's
                     // mark where it completed with one (#2064).
                     if row.warned {
-                        winui::status_mark(ui, &clip, crate::icons::Mark::Warn, pos2(x, top), sel);
+                        winui::status_mark(ui, &clip, crate::icons::Mark::Warn, pos2(x, ct), sel);
                     } else {
-                        winui::status_icon(ui, &clip, row.status_icon, pos2(x, top), sel);
+                        winui::status_icon(ui, &clip, row.status_icon, pos2(x, ct), sel);
                     }
                     x + 18.0
                 } else {
@@ -1185,7 +1192,7 @@ pub fn show(
                         ui,
                         &bp,
                         IconKey::Silk("page_white_stack"),
-                        pos2(x0 + 2.0, top),
+                        pos2(x0 + 2.0, ct),
                     );
                 }
                 let cell = Rect::from_min_max(pos2(*x0, top), pos2(*x1 - 1.0, top + row_h()));
@@ -1260,7 +1267,7 @@ pub fn show(
                 } else {
                     TEXT()
                 };
-                text_font(&clip, font.clone(), tx, top + 12.0, &s, ink);
+                text_font(&clip, font.clone(), tx, ct + 12.0, &s, ink);
             }
         }
         // The grid line is the item's own last row (top + 16), so icons are not clipped; in
@@ -1624,7 +1631,7 @@ fn chip(
         p,
         font.clone(),
         pill.left() + 6.0,
-        top + 12.0,
+        top + 12.0 + row_inset(),
         label,
         crate::theme::colors().chip_text,
     );
