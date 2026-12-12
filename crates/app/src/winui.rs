@@ -6446,15 +6446,15 @@ pub fn check_box_glyph(p: &Painter, rc: Rect, checked: bool, state: State) {
             pos2(rc.left() + 5.5, rc.top() + 9.0),
             pos2(rc.left() + 10.0, rc.top() + 3.5),
         ];
-        if crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia {
-            // macOS Sequoia: a 1.5 point tick with round ends (and no edge on the box).
+        // macOS Sequoia: a 1.5 point tick with round ends (and no edge on the box).
+        let sequoia = crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia;
+        if sequoia {
             for end in [tick[0], tick[2]] {
                 p.circle_filled(end, 0.75, fluent_mark());
             }
-            p.line(tick, Stroke::new(1.5, fluent_mark()));
-        } else {
-            p.line(tick, Stroke::new(1.4, fluent_mark()));
         }
+        let width = if sequoia { 1.5 } else { 1.4 };
+        p.line(tick, Stroke::new(width, fluent_mark()));
     } else {
         let (fill_c, border) = fluent_box(state);
         let m = crate::theme::metrics();
@@ -6655,19 +6655,18 @@ pub fn radio_light_until(
         if selected {
             p.circle_filled(c, 2.5, breeze_mark(state));
         }
-    } else if selected
-        && crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia
-    {
-        // macOS Sequoia: the accent circle with a dot a third of its width, as is.
-        p.circle_filled(c, 6.5, fluent_accent(state));
-        p.circle_filled(c, 13.0 / 6.0, fluent_mark());
     } else if selected {
         p.circle_filled(c, 6.5, fluent_accent(state));
-        // Windows 11's dot grows under the pointer and shrinks while pressed.
-        let dot = match state {
-            State::Hot => 3.1,
-            State::Pressed => 2.1,
-            _ => 2.6,
+        // Windows 11's dot grows under the pointer and shrinks while pressed; macOS Sequoia's is
+        // a third of the circle's width, as is.
+        let dot = if crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia {
+            13.0 / 6.0
+        } else {
+            match state {
+                State::Hot => 3.1,
+                State::Pressed => 2.1,
+                _ => 2.6,
+            }
         };
         p.circle_filled(c, dot, fluent_mark());
     } else {

@@ -67,10 +67,9 @@ success = "#30d158"
 
 [light]
 # The source list shows disclosure chevrons, on a step off the window; its chosen row is the
-# accent with white text.
+# selection (the accent) with white text.
 "tree-chevrons" = true
 tree = "#e4e4e6"
-"tree.selection" = "#0a6cff"
 "tree.selection.text" = "#ffffff"
 # The toolbar's buttons: a quiet grey under the pointer, without an edge; pressed, a shade deeper.
 "toolbar.hot" = "#dcdcdf"
@@ -79,27 +78,23 @@ tree = "#e4e4e6"
 "toolbar.hot.border" = "#00000000"
 # The keyboard's focus ring in the accent, as macOS draws it, not the derived grey.
 "focus.ring" = "#0a6cff"
-# Buttons: white, a light grey edge a shade darker underneath; the default one is the accent.
+# Buttons: white, a light grey edge a shade darker underneath; the default one is the accent
+# (as derived), with white text.
 button = "#ffffff"
 "button.border" = "#c8c8cc"
 "button.bottom" = "#b8b8bc"
-"button.accent" = "#0a6cff"
 "button.accent.text" = "#ffffff"
-# Check boxes and radios: the accent when on, a white tick.
-"check.on" = "#0a6cff"
+# Check boxes and radios: the accent when on (as derived), a white tick.
 "check.mark" = "#ffffff"
 # Hairline separators: the download list's grid and the column headers' dividers.
 "list.grid" = "#e0e0e2"
 "header.sep" = "#e0e0e2"
 
 [dark]
-# One blue for every filled part (the selection, the chosen sidebar row, the default button, a
-# ticked box): white text on it at 4.5:1, and 3:1 against the window, so a ticked box stands
-# out. The accent seed, #3d8dff, is lighter, for links and rings.
-"tree-chevrons" = true
+# One blue for every filled part (the selection seed, so the chosen sidebar row too; the default
+# button and a ticked box, below): white text on it at 4.5:1, and 3:1 against the window, so a
+# ticked box stands out. The accent seed, #3d8dff, is lighter, for links and rings.
 tree = "#252527"
-"tree.selection" = "#1a6ff0"
-"tree.selection.text" = "#ffffff"
 "toolbar.hot" = "#3b3b3e"
 "toolbar.hot.faint" = "#333336"
 "toolbar.pressed" = "#4a4a4e"

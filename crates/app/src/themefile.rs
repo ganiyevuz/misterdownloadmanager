@@ -731,10 +731,6 @@ mod tests {
         parse(id, &v, |base| load_in(Path::new("nowhere"), base, 1))
     }
 
-    fn read_text(text: &str) -> Loaded {
-        toml_theme("t", text).unwrap()
-    }
-
     /// The classic look with a compact toolbar and a source-list sidebar.
     fn compact_parent() -> Theme {
         let mut t = CLASSIC.clone();
@@ -758,9 +754,11 @@ mod tests {
 
     #[test]
     fn a_theme_file_sets_its_layout() {
-        let l = read_text(
+        let l = toml_theme(
+            "t",
             "name = \"T\"\n[layout]\ntoolbar = \"compact\"\nsidebar = \"source-list\"\n[sizes]\n\"tree.row\" = 24\n\"toolbar.icon\" = 20",
-        );
+        )
+        .unwrap();
         assert!(l.warnings.is_empty(), "{:?}", l.warnings);
         assert_eq!(l.theme.layout.toolbar, ToolbarLook::Compact);
         assert_eq!(l.theme.layout.sidebar, SidebarLook::SourceList);
@@ -772,7 +770,11 @@ mod tests {
 
     #[test]
     fn an_unknown_layout_warns_and_keeps_the_default() {
-        let l = read_text("name = \"T\"\n[layout]\ntoolbar = \"tiny\"\nshelf = \"left\"");
+        let l = toml_theme(
+            "t",
+            "name = \"T\"\n[layout]\ntoolbar = \"tiny\"\nshelf = \"left\"",
+        )
+        .unwrap();
         assert_eq!(l.warnings.len(), 2, "{:?}", l.warnings);
         assert!(l.warnings.iter().any(|w| w.contains("toolbar")));
         assert_eq!(l.theme.layout, Layout::CLASSIC);
