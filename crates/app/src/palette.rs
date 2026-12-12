@@ -521,6 +521,9 @@ pub enum CheckLook {
     Aero,
     /// Mac OS X: a glossy box with round corners, filled with the accent's gel when checked.
     Aqua,
+    /// macOS Sequoia: a quiet box, the accent filled with a round-ended tick (a dot in a radio)
+    /// when checked.
+    Sequoia,
 }
 
 /// How a push button shows the pointer and a press.
@@ -538,6 +541,9 @@ pub enum ButtonLook {
     Aero,
     /// Mac OS X: a gel face, round at the ends, the default button in the accent's gel.
     Aqua,
+    /// macOS Sequoia: a flat face with a quiet edge and a soft line under it, the default
+    /// button the accent filled without an edge.
+    Sequoia,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -684,11 +690,13 @@ impl Controls {
             ("check", "luna") => self.check = CheckLook::Luna,
             ("check", "aero") => self.check = CheckLook::Aero,
             ("check", "aqua") => self.check = CheckLook::Aqua,
+            ("check", "sequoia") => self.check = CheckLook::Sequoia,
             ("button", "fluent") => self.button = ButtonLook::Fluent,
             ("button", "breeze") => self.button = ButtonLook::Breeze,
             ("button", "luna") => self.button = ButtonLook::Luna,
             ("button", "aero") => self.button = ButtonLook::Aero,
             ("button", "aqua") => self.button = ButtonLook::Aqua,
+            ("button", "sequoia") => self.button = ButtonLook::Sequoia,
             ("progress", "line") => self.progress = ProgressLook::Line,
             ("progress", "bar") => self.progress = ProgressLook::Bar,
             ("progress", "blocks") => self.progress = ProgressLook::Blocks,
@@ -830,6 +838,16 @@ pub fn to_hex(c: Color32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sequoia_looks_are_set_by_name() {
+        let mut c = Controls::CLASSIC;
+        assert!(c.set("button", "sequoia") && c.set("check", "sequoia"));
+        assert_eq!(
+            (c.button, c.check),
+            (ButtonLook::Sequoia, CheckLook::Sequoia)
+        );
+    }
 
     #[test]
     fn the_classic_layout_is_todays() {

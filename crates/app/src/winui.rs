@@ -2712,7 +2712,7 @@ impl Shine {
     fn of_button(look: crate::palette::ButtonLook) -> Option<Self> {
         use crate::palette::ButtonLook as B;
         match look {
-            B::Fluent | B::Breeze => None,
+            B::Fluent | B::Breeze | B::Sequoia => None,
             B::Luna => Some(Shine::Luna),
             B::Aero => Some(Shine::Aero),
             B::Aqua => Some(Shine::Aqua),
@@ -5755,7 +5755,7 @@ fn paint_button(
     let radius = match look {
         _ if shape == Shape::DropDown => control_radius(),
         _ if part => control_radius().min((rc.height() / 3.0).floor()),
-        ButtonLook::Fluent | ButtonLook::Breeze => control_radius(),
+        ButtonLook::Fluent | ButtonLook::Breeze | ButtonLook::Sequoia => control_radius(),
         ButtonLook::Luna | ButtonLook::Aero => m.button_radius,
         // Mac OS X's push buttons are round at the ends.
         ButtonLook::Aqua => (rc.height() / 2.0).floor(),
@@ -5855,6 +5855,10 @@ fn button_colors_in(
             border: crate::derive::shade(face.fill, -0.12),
             ..face
         };
+    }
+    // macOS Sequoia: the default button is the accent filled, without an edge.
+    if look == crate::palette::ButtonLook::Sequoia && kind == ButtonKind::Default {
+        return button_colors_in(ButtonKind::Accent, state, c, look);
     }
     if kind == ButtonKind::Accent {
         // The accent filled, a shade lighter under the pointer and darker pressed.
@@ -6437,14 +6441,20 @@ pub fn check_box_glyph(p: &Painter, rc: Rect, checked: bool, state: State) {
             crate::theme::metrics().check_radius,
             fluent_accent(state),
         );
-        p.line(
-            vec![
-                pos2(rc.left() + 3.0, rc.top() + 6.5),
-                pos2(rc.left() + 5.5, rc.top() + 9.0),
-                pos2(rc.left() + 10.0, rc.top() + 3.5),
-            ],
-            Stroke::new(1.4, fluent_mark()),
-        );
+        let tick = vec![
+            pos2(rc.left() + 3.0, rc.top() + 6.5),
+            pos2(rc.left() + 5.5, rc.top() + 9.0),
+            pos2(rc.left() + 10.0, rc.top() + 3.5),
+        ];
+        if crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia {
+            // macOS Sequoia: a 1.5 point tick with round ends (and no edge on the box).
+            for end in [tick[0], tick[2]] {
+                p.circle_filled(end, 0.75, fluent_mark());
+            }
+            p.line(tick, Stroke::new(1.5, fluent_mark()));
+        } else {
+            p.line(tick, Stroke::new(1.4, fluent_mark()));
+        }
     } else {
         let (fill_c, border) = fluent_box(state);
         let m = crate::theme::metrics();
@@ -6645,6 +6655,12 @@ pub fn radio_light_until(
         if selected {
             p.circle_filled(c, 2.5, breeze_mark(state));
         }
+    } else if selected
+        && crate::theme::current().controls.check == crate::palette::CheckLook::Sequoia
+    {
+        // macOS Sequoia: the accent circle with a dot a third of its width, as is.
+        p.circle_filled(c, 6.5, fluent_accent(state));
+        p.circle_filled(c, 13.0 / 6.0, fluent_mark());
     } else if selected {
         p.circle_filled(c, 6.5, fluent_accent(state));
         // Windows 11's dot grows under the pointer and shrinks while pressed.
@@ -13155,7 +13171,15 @@ example.org"; // values typed in, not texts to translate
 
     #[test]
     fn a_pressed_button_looks_pressed_in_both_themes() {
-        // Issue #7: pressed was #f5f5f5 against hot #f6f6f6, the same to the eye.
+        // The Sequoia look on a palette with a face of its own for each state (KDE's takes the
+        // pointer on its edge alone; no theme selects Sequoia yet).
+        let adwaita = crate::palette::builtins()
+            .into_iter()
+            .find(|t| t.name == "Adwaita")
+            .expect("the Adwaita theme");
+        for c in [&adwaita.light, &adwaita.dark] {
+            button_states_differ(c, crate::palette::ButtonLook::Sequoia);
+        }
         for theme in crate::palette::builtins() {
             for c in [&theme.light, &theme.dark] {
                 button_states_differ(c, theme.controls.button);
@@ -13181,6 +13205,18 @@ example.org"; // values typed in, not texts to translate
                 // The era themes: pressed deepens the face; under the pointer the face lightens
                 // (Windows 7, Mac OS X) or Windows XP's glow shows inside the edge.
                 use crate::palette::ButtonLook as B;
+                if look == B::Sequoia {
+                    assert_ne!(pressed.fill, rest.fill, "pressed differs from rest");
+                    if kind == ButtonKind::Normal {
+                        assert_ne!(hot.fill, rest.fill, "hot differs from rest");
+                    }
+                    if kind == ButtonKind::Default {
+                        assert_eq!(rest.fill, c.button_accent, "the default is the accent");
+                        assert_eq!(rest.border, rest.fill, "with no edge");
+                        assert_eq!(rest.text, c.button_accent_text);
+                    }
+                    continue;
+                }
                 if matches!(look, B::Luna | B::Aero | B::Aqua) {
                     assert_ne!(pressed.fill, rest.fill, "pressed deepens the face");
                     if look == B::Luna {
