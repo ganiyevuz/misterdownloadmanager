@@ -905,6 +905,9 @@ mod tests {
             (6.0, 24.0, 16.0, 20.0, 24.0)
         );
         assert!(t.light.tree_chevrons && t.dark.tree_chevrons);
+        // A check box's corners leave it a square: as round as a radio (6.5 on its 13 px), the
+        // two read alike.
+        assert!(m.check_radius <= 3.0, "{}", m.check_radius);
     }
 
     #[test]

@@ -27,7 +27,8 @@ header = "flat"
 [sizes]
 radius = 6
 "radius.part" = 4
-"radius.check" = 5
+# A check box stays a rounded square (13 px, 3 px corners): rounder, it reads as a radio.
+"radius.check" = 3
 "radius.flyout" = 10
 "radius.menu-item" = 5
 "radius.popup" = 8
