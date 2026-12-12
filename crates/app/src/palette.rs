@@ -771,7 +771,7 @@ pub static CLASSIC: Theme = Theme {
 /// (written out above), then the ones shipped as theme files (`assets/themes/`, in the format
 /// users write, so they double as examples). Native follows the system and is made when chosen
 /// (`crate::native`).
-pub fn builtins() -> [&'static Theme; 9] {
+pub fn builtins() -> [&'static Theme; 10] {
     static HIGH_CONTRAST: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin(
             "high-contrast",
@@ -800,6 +800,9 @@ pub fn builtins() -> [&'static Theme; 9] {
     static EMERALD: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin("emerald", include_str!("../assets/themes/emerald.toml"))
     });
+    static SEQUOIA: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("sequoia", include_str!("../assets/themes/sequoia.toml"))
+    });
     [
         &CLASSIC,
         &HIGH_CONTRAST,
@@ -810,6 +813,7 @@ pub fn builtins() -> [&'static Theme; 9] {
         &AERO,
         &AQUA,
         &EMERALD,
+        &SEQUOIA,
     ]
 }
 
@@ -859,9 +863,48 @@ mod tests {
             (m.tree_row, m.tree_indent, m.toolbar_icon),
             (16.0, 19.0, 24.0)
         );
-        for t in builtins() {
+        for t in builtins().into_iter().filter(|t| t.id != "sequoia") {
             assert_eq!(t.layout, Layout::CLASSIC, "{}", t.id);
         }
+    }
+
+    #[test]
+    fn sequoia_is_a_built_in_theme_with_its_own_layout() {
+        let t = builtins().into_iter().find(|t| t.id == "sequoia").unwrap();
+        assert_eq!(t.name, "Sequoia");
+        assert_eq!(t.icon_set.as_deref(), Some("sequoia"));
+        assert_eq!(t.icons, IconStyle::Mono);
+        assert_eq!(
+            t.layout,
+            Layout {
+                toolbar: ToolbarLook::Compact,
+                sidebar: SidebarLook::SourceList
+            }
+        );
+        assert_eq!(
+            (t.controls.button, t.controls.check),
+            (ButtonLook::Sequoia, CheckLook::Sequoia)
+        );
+        assert_eq!(
+            (t.controls.caption, t.controls.scroll),
+            (CaptionLook::System, ScrollLook::Overlay)
+        );
+        assert_eq!(
+            (t.controls.focus, t.controls.field_focus),
+            (FocusLook::Ring, FieldFocus::Ring)
+        );
+        let m = &t.metrics;
+        assert_eq!(
+            (
+                m.control_radius,
+                m.tree_row,
+                m.tree_indent,
+                m.toolbar_icon,
+                m.list_row
+            ),
+            (6.0, 24.0, 16.0, 20.0, 24.0)
+        );
+        assert!(t.light.tree_chevrons && t.dark.tree_chevrons);
     }
 
     #[test]
@@ -1059,6 +1102,11 @@ mod tests {
                 "emerald",
                 "Emerald",
                 include_str!("../assets/themes/emerald.toml"),
+            ),
+            (
+                "sequoia",
+                "Sequoia",
+                include_str!("../assets/themes/sequoia.toml"),
             ),
         ] {
             let v: serde_json::Value = toml::from_str(text).unwrap();

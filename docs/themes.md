@@ -14,7 +14,7 @@ for the classic look ([Dark mode](getting-started.md#dark-mode)).
 
 The built-in themes are **Classic** (MDM's own look, the default), **Native** (your system's
 accent colour and contrast), **High contrast**, and the style themes **Metro**, **Adwaita**,
-**Breeze**, **Luna**, **Aero**, **Aqua** and **Emerald**, each with its own control shapes and
+**Breeze**, **Luna**, **Aero**, **Aqua**, **Emerald** and **Sequoia**, each with its own control shapes and
 icons, and on Windows its own title bar. [Getting started](getting-started.md#themes) describes
 each one; the website's [Themes page](https://misterdownloadmanager.com/themes.html) shows them
 all, light and dark.
@@ -128,7 +128,7 @@ focus = "ring"
 
 - **`name`** — what **View → Theme** lists; the file's name when there is none.
 - **`inherits`** — the theme yours starts from: `classic` (the default when it's left out), a
-  built-in theme's id (`metro`, `adwaita`, `breeze`, `luna`, `aero`, `aqua`, `high-contrast`), or
+  built-in theme's id (`metro`, `adwaita`, `breeze`, `luna`, `aero`, `aqua`, `sequoia`, `high-contrast`), or
   another theme file in the same folder, by its file name without `.toml`. A file that inherits
   another can be inherited in turn; a theme can't inherit itself.
 - **`[seeds]`** — a handful of colours (`background`, `surface`, `header`, `text`, `accent`,
@@ -173,6 +173,10 @@ sidebar = "source-list"
   `compact`: icons alone, in a single slim row.
 - **`sidebar`** — `tree` (the default): the categories as a tree you open and close.
   `source-list`: the categories as a plain list under section headings.
+
+The built-in **Sequoia** theme uses both. Its `[controls]` take the values `button = "sequoia"` (a
+flat rounded button, the default one filled with the accent) and `check = "sequoia"` (the accent
+fill with a white tick), which a theme file may use too.
 
 Three sizes go with them, set in `[sizes]`: `tree.row` (a sidebar row's height, 16 by default),
 `tree.indent` (how far each level of the tree steps in, 19) and `toolbar.icon` (a toolbar icon's

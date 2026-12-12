@@ -9986,6 +9986,9 @@ menu	Select &all	Select &all
 #. right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
 menu	Send to	Send to
 #. menu command in the main window
+#. View → Theme: a style theme's name (today's macOS look: flat, rounded), a name: keep "Sequoia" as written
+menu	Sequoia	Sequoia
+#. menu command in the main window
 #. right-click → Torrent: a window for the torrent's own share limits (share ratio, time shared) and what happens when one is reached
 #. the trailing ... means it opens a window: keep it
 menu	Share limits...	Share limits...

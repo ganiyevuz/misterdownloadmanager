@@ -13171,14 +13171,16 @@ example.org"; // values typed in, not texts to translate
 
     #[test]
     fn a_pressed_button_looks_pressed_in_both_themes() {
-        // The Sequoia look on a palette with a face of its own for each state (KDE's takes the
-        // pointer on its edge alone; no theme selects Sequoia yet).
-        let adwaita = crate::palette::builtins()
-            .into_iter()
-            .find(|t| t.name == "Adwaita")
-            .expect("the Adwaita theme");
-        for c in [&adwaita.light, &adwaita.dark] {
-            button_states_differ(c, crate::palette::ButtonLook::Sequoia);
+        // The Sequoia look on the palettes of the theme that selects it, and on Adwaita's, whose
+        // faces differ for each state too (KDE's takes the pointer on its edge alone).
+        for name in ["Sequoia", "Adwaita"] {
+            let theme = crate::palette::builtins()
+                .into_iter()
+                .find(|t| t.name == name)
+                .unwrap_or_else(|| panic!("the {name} theme"));
+            for c in [&theme.light, &theme.dark] {
+                button_states_differ(c, crate::palette::ButtonLook::Sequoia);
+            }
         }
         for theme in crate::palette::builtins() {
             for c in [&theme.light, &theme.dark] {

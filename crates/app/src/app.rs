@@ -14513,6 +14513,8 @@ impl App {
         items.push(Radio("Aqua", Cmd::Theme("aqua"), true, on("aqua")));
         // i18n: View → Theme: a style theme's name (a white canvas, emerald fills, 6-point corners), a name: keep "Emerald" as written
         items.push(Radio("Emerald", Cmd::Theme("emerald"), true, on("emerald")));
+        // i18n: View → Theme: a style theme's name (today's macOS look: flat, rounded), a name: keep "Sequoia" as written
+        items.push(Radio("Sequoia", Cmd::Theme("sequoia"), true, on("sequoia")));
         let wal = crate::themefile::PYWAL;
         for e in self.theme_list.iter().filter(|e| e.path.is_some()) {
             if !files {

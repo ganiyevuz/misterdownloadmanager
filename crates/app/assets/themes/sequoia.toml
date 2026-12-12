@@ -1,0 +1,97 @@
+# Sequoia: one of Mister Download Manager's built-in themes, after macOS's look from Big Sur to
+# Sequoia: the feel of its colours and shapes, drawn by MDM (no picture, font or icon of Apple's),
+# with a line icon set drawn for MDM in that manner.
+# It is also an example of a theme file: seeds for the colours, the few roles the seeds derive
+# wrongly, its controls (flat rounded buttons, the default one filled with the accent, check boxes
+# without an edge when checked, overlay scroll bars, a focus ring), its sizes, and its layout: a
+# compact toolbar of icons alone and a source list for the categories.
+
+name = "Sequoia"
+icon-set = "sequoia"
+icons = "mono"
+
+[layout]
+toolbar = "compact"
+sidebar = "source-list"
+
+[controls]
+field-focus = "ring"
+check = "sequoia"
+button = "sequoia"
+progress = "line"
+scroll = "overlay"
+focus = "ring"
+caption = "system"
+header = "flat"
+
+[sizes]
+radius = 6
+"radius.part" = 4
+"radius.check" = 5
+"radius.flyout" = 10
+"radius.menu-item" = 5
+"radius.popup" = 8
+"radius.egui" = 6
+"list.row" = 24
+"tree.row" = 24
+"tree.indent" = 16
+"toolbar.icon" = 20
+
+[seeds.light]
+background = "#ececec"
+surface = "#ffffff"
+header = "#ffffff"
+text = "#1c1c1e"
+accent = "#0a6cff"
+selection = "#0a6cff"
+error = "#d70015"
+warning = "#9a5b00"
+success = "#1d7a34"
+
+[seeds.dark]
+background = "#2a2a2c"
+surface = "#1e1e1e"
+header = "#1e1e1e"
+text = "#f2f2f4"
+accent = "#3d8dff"
+selection = "#0a5fd6"
+error = "#ff6961"
+warning = "#ffd60a"
+success = "#30d158"
+
+[light]
+# The source list shows disclosure chevrons, on a step off the window; its chosen row is the
+# accent with white text.
+"tree-chevrons" = true
+tree = "#e4e4e6"
+"tree.selection" = "#0a6cff"
+"tree.selection.text" = "#ffffff"
+# Buttons: white, a light grey edge a shade darker underneath; the default one is the accent.
+button = "#ffffff"
+"button.border" = "#c8c8cc"
+"button.bottom" = "#b8b8bc"
+"button.accent" = "#0a6cff"
+"button.accent.text" = "#ffffff"
+# Check boxes and radios: the accent when on, a white tick.
+"check.on" = "#0a6cff"
+"check.mark" = "#ffffff"
+# Hairline separators: the download list's grid and the column headers' dividers.
+"list.grid" = "#e0e0e2"
+"header.sep" = "#e0e0e2"
+
+[dark]
+# The darker blue under white text: 4.5:1 and more (the accent seed, #3d8dff, is lighter for
+# links and rings).
+"tree-chevrons" = true
+tree = "#252527"
+"tree.selection" = "#0a64e0"
+"tree.selection.text" = "#ffffff"
+button = "#5a5a5e"
+"button.border" = "#3a3a3c"
+"button.bottom" = "#2c2c2e"
+"button.accent" = "#0a64e0"
+"button.accent.text" = "#ffffff"
+"check.on" = "#0a64e0"
+"check.mark" = "#ffffff"
+"list.grid" = "#38383a"
+"header.sep" = "#38383a"
