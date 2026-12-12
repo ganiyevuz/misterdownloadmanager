@@ -2499,6 +2499,21 @@ pub fn compact_buttons(
     out
 }
 
+/// A split button's part's corners: the button part rounds its leading side, the arrow part its
+/// trailing side (the arrow is after the button: at its right, at its left in RTL), so the two
+/// lit parts meet square, without a notch.
+fn split_corners(radius: f32, main_part: bool, rtl: bool) -> egui::CornerRadius {
+    let r = egui::CornerRadius::from(radius).nw;
+    let left = main_part != rtl;
+    let (l, rr) = if left { (r, 0) } else { (0, r) };
+    egui::CornerRadius {
+        nw: l,
+        sw: l,
+        ne: rr,
+        se: rr,
+    }
+}
+
 /// The main toolbar: `buttons` (icon, English label, enabled), `toggle` a toggle button at its
 /// trailing end (icon, English label, on: the preview pane's, #1368; after the last button when
 /// the window is too narrow), its index after the buttons', and `keys`, the button that has
@@ -2707,24 +2722,32 @@ pub fn toolbar(
                 pos2(x + bw - 1.0, btn_y),
                 vec2(total - bw + 1.0, h),
             ));
-            let lit = |r: Rect, under: bool| {
+            // A drop-down's two parts make one rounded shape: each rounds its outer corners only.
+            let corners = |main_part: bool| {
+                if dropdown {
+                    split_corners(radius, main_part, winui::rtl())
+                } else {
+                    egui::CornerRadius::from(radius)
+                }
+            };
+            let lit = |r: Rect, under: bool, corners: egui::CornerRadius| {
                 let c = match (under, down) {
                     (true, true) => down_c,
                     (true, false) => hot_c,
                     (false, _) => faint_c,
                 };
-                p.rect_filled(r, radius, c);
+                p.rect_filled(r, corners, c);
                 // None in the dark look (a transparent border isn't drawn).
                 p.rect_stroke(
                     r,
-                    radius,
+                    corners,
                     egui::Stroke::new(1.0, border_c),
                     egui::StrokeKind::Inside,
                 );
             };
-            lit(main, !on_arrow);
+            lit(main, !on_arrow, corners(true));
             if dropdown {
-                lit(arrow, on_arrow);
+                lit(arrow, on_arrow, corners(false));
                 // The divider: the parts' shared edge, one line.
                 if !compact {
                     winui::fill_l(
@@ -3634,7 +3657,9 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, (bg, ink): (Color32
 mod tests {
     use crate::palette::{Metrics, ToolbarLook};
 
-    use super::{compact_buttons, expander_x, toolbar_band, tree_lead, tree_row_rect};
+    use super::{
+        compact_buttons, expander_x, split_corners, toolbar_band, tree_lead, tree_row_rect,
+    };
 
     #[test]
     fn the_expander_follows_the_indent() {
@@ -3676,6 +3701,19 @@ mod tests {
             tree_row_rect(area, 2.0, 24.0, true),
             Rect::from_min_size(pos2(16.0, 148.0), vec2(128.0, 24.0))
         );
+    }
+
+    #[test]
+    fn a_split_buttons_parts_meet_square() {
+        let c = |nw, ne, sw, se| egui::CornerRadius { nw, ne, sw, se };
+        // Left to right: the button rounds its left side, the arrow its right.
+        assert_eq!(split_corners(6.0, true, false), c(6, 0, 6, 0));
+        assert_eq!(split_corners(6.0, false, false), c(0, 6, 0, 6));
+        // Right to left (the arrow at the button's left): mirrored.
+        assert_eq!(split_corners(6.0, true, true), c(0, 6, 0, 6));
+        assert_eq!(split_corners(6.0, false, true), c(6, 0, 6, 0));
+        // The labelled look's square buttons stay square.
+        assert_eq!(split_corners(0.0, true, false), egui::CornerRadius::ZERO);
     }
 
     #[test]
