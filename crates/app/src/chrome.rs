@@ -8,7 +8,7 @@
 use egui::{Color32, Pos2, Rect, Stroke, Ui, pos2, vec2};
 
 use crate::icons::Icon;
-use crate::palette::{SidebarLook, ToolbarLook};
+use crate::palette::{Metrics, SidebarLook, ToolbarLook};
 use crate::scrollbar;
 use crate::winui::{self, text_font, text_width_font};
 
@@ -3021,27 +3021,40 @@ fn count_text(n: usize) -> String {
     format!("({})", crate::i18n::integer(n as u64))
 }
 
+/// Where the Categories tree's area starts, from the pane's origin.
+const TREE_LEFT: f32 = 8.0;
+/// The source list's rows (their rounded fill, what a click hits): inset this far at both sides.
+const SOURCE_INSET: f32 = 6.0;
+/// An open chevron's first ink column, from its expander origin ([`chevron`]).
+const CHEVRON_INK: f32 = 14.0;
+
 /// Row `k`'s rectangle in the Categories tree's `area` (`k` fractional while scrolling, `row`
-/// tall): the pane's full width for the tree, inset 6 px at both sides for the source list.
+/// tall): the pane's full width for the tree, inset [`SOURCE_INSET`] at both sides for the
+/// source list.
 pub fn tree_row_rect(area: Rect, k: f32, row: f32, source_list: bool) -> Rect {
-    let inset = if source_list { 6.0 } else { 0.0 };
+    let inset = if source_list { SOURCE_INSET } else { 0.0 };
     Rect::from_min_size(
         pos2(area.left() + inset, area.top() + row * k),
         vec2(area.width() - 2.0 * inset, row),
     )
 }
 
-/// How much further in the source list's rows start than the tree's: its chevron (3 px from the
-/// tree's edge at a 16 px indent) then sits inside the chosen row's rounded fill, inset 6 px.
-fn tree_lead(source_list: bool) -> f32 {
-    if source_list { 5.0 } else { 0.0 }
+/// How much further in the source list's rows start than the tree's (none): an open chevron's
+/// ink then starts 2 px inside the chosen row's rounded fill (5 px at its 16 px `indent`).
+fn tree_lead(source_list: bool, indent: f32) -> f32 {
+    if !source_list {
+        return 0.0;
+    }
+    // The chevron's first ink column from the tree area's edge, with no lead.
+    let ink = expander_x(0.0, indent) + CHEVRON_INK - TREE_LEFT;
+    SOURCE_INSET + 2.0 - ink
 }
 
 /// The origin the expander glyphs (box or chevron, their patch and their hit area) are drawn
-/// from: the tree's `ox`, moved with the indent so the glyph stays beside its row's icon
-/// (today's 19 px indent leaves it where it was).
+/// from: the tree's `ox`, moved with the indent so the glyph stays beside its row's icon (the
+/// classic indent leaves it where it was).
 fn expander_x(ox: f32, indent: f32) -> f32 {
-    ox + indent - 19.0
+    ox + indent - Metrics::CLASSIC.tree_indent
 }
 
 pub enum TreeEvent {
@@ -3078,9 +3091,59 @@ pub fn side_pane(
         egui::StrokeKind::Inside,
     );
     winui::fill_l(p, left, top + 18.0, right - 1.0, top + 18.0, CAT_FRAME()); // caption underline
-    // Short of the close box: in a narrow pane or a long translation, "..." and whole on hover.
-    let shown = winui::ellipsize(p, &winui::tahoma(), caption, right - 21.0 - (left + 6.0));
-    let drawn = text_font(p, winui::tahoma(), left + 6.0, top + 13.0, &shown, TEXT());
+    pane_caption(
+        ui,
+        (left, right, top),
+        caption,
+        key,
+        (winui::tahoma(), TEXT()),
+        |_| true,
+    )
+}
+
+/// The source list's caption: no frame, no line under it, the title small in the secondary
+/// text colour, and the close "x" only while the pointer is over the caption or the tree has the
+/// keys. Laid out in English like [`side_pane`]. Returns whether the "x" was clicked.
+fn source_caption(
+    ui: &Ui,
+    left: f32,
+    right: f32,
+    top: f32,
+    caption: &str,
+    key: &str,
+    keys: bool,
+) -> bool {
+    let font = egui::FontId {
+        size: crate::theme::font_size(crate::theme::metrics().font_small),
+        ..winui::tahoma()
+    };
+    let band = winui::rect(Rect::from_min_max(pos2(left, top), pos2(right, top + 18.0)));
+    pane_caption(
+        ui,
+        (left, right, top),
+        caption,
+        key,
+        (font, winui::MUTED()),
+        |close| keys || close.hovered() || ui.rect_contains_pointer(band),
+    )
+}
+
+/// A side pane's caption from English x `left` to `right` at `top`: its title in `font` and
+/// `ink`, short of the close box (in a narrow pane or a long translation, "..." and whole on
+/// hover), and the close "x" with its hover fill and its tooltip, drawn when `show_x` says so
+/// (given the close box's response). Each part made where it is on screen. Returns whether the
+/// "x" was clicked.
+fn pane_caption(
+    ui: &Ui,
+    (left, right, top): (f32, f32, f32),
+    caption: &str,
+    key: &str,
+    (font, ink): (egui::FontId, Color32),
+    show_x: impl FnOnce(&egui::Response) -> bool,
+) -> bool {
+    let p = ui.painter();
+    let shown = winui::ellipsize(p, &font, caption, right - 21.0 - (left + 6.0));
+    let drawn = text_font(p, font, left + 6.0, top + 13.0, &shown, ink);
     if shown != caption {
         winui::full_on_hover(ui, drawn, (key, "caption"), caption);
     }
@@ -3096,56 +3159,7 @@ pub fn side_pane(
         )
         // i18n: tooltip of the × that closes the Categories pane
         .on_hover_text(crate::i18n::t("Close"));
-    if let Some(c) = winui::subtle_fill(winui::State::of(&cr, true), crate::theme::colors()) {
-        p.rect_filled(close, crate::theme::metrics().part_radius, c);
-    }
-    text_font(
-        p,
-        winui::arial_bold(),
-        right - 15.0,
-        top + 13.0,
-        crate::i18n::t("x"),
-        TEXT(),
-    );
-    cr.clicked()
-}
-
-/// The source list's caption: no frame, no line under it, the title small in the secondary
-/// text colour, and the close "x" only while the pointer is over the caption or the tree has the
-/// keys. Laid out in English like [`side_pane`]. Returns whether the "x" was clicked.
-fn source_caption(
-    ui: &Ui,
-    left: f32,
-    right: f32,
-    top: f32,
-    caption: &str,
-    key: &str,
-    keys: bool,
-) -> bool {
-    let p = ui.painter();
-    let font = egui::FontId {
-        size: crate::theme::font_size(crate::theme::metrics().font_small),
-        ..winui::tahoma()
-    };
-    let band = winui::rect(Rect::from_min_max(pos2(left, top), pos2(right, top + 18.0)));
-    let close = winui::rect(Rect::from_min_size(
-        pos2(right - 19.0, top + 2.0),
-        vec2(16.0, 15.0),
-    ));
-    let cr = ui.interact(
-        close,
-        egui::Id::unique((key, "close")),
-        winui::pointer_only(),
-    );
-    let shown_x = keys || cr.hovered() || ui.rect_contains_pointer(band);
-    let shown = winui::ellipsize(p, &font, caption, right - 21.0 - (left + 6.0));
-    let drawn = text_font(p, font, left + 6.0, top + 13.0, &shown, winui::MUTED());
-    if shown != caption {
-        winui::full_on_hover(ui, drawn, (key, "caption"), caption);
-    }
-    // i18n: tooltip of the × that closes the Categories pane
-    let cr = cr.on_hover_text(crate::i18n::t("Close"));
-    if shown_x {
+    if show_x(&cr) {
         if let Some(c) = winui::subtle_fill(winui::State::of(&cr, true), crate::theme::colors()) {
             p.rect_filled(close, crate::theme::metrics().part_radius, c);
         }
@@ -3155,7 +3169,7 @@ fn source_caption(
             right - 15.0,
             top + 13.0,
             crate::i18n::t("x"),
-            winui::MUTED(),
+            ink,
         );
     }
     cr.clicked()
@@ -3184,7 +3198,7 @@ pub fn categories(
     };
     // The x of a level's icon (and of its text, 21 px on) from the pane's origin: 30 and 49 at
     // the default indent.
-    let lead = tree_lead(source_list);
+    let lead = tree_lead(source_list, indent);
     let icon_off = |level: usize| lead + 11.0 + indent * (level as f32 + 1.0);
     let closed = if source_list {
         source_caption(ui, o.x + 6.0, right, y0, caption, "categories", keys)
@@ -3202,7 +3216,10 @@ pub fn categories(
     if closed {
         event = Some(TreeEvent::Close);
     }
-    let tree = Rect::from_min_max(pos2(o.x + 8.0, y0 + 18.0), pos2(right - 3.0, bottom - 9.0));
+    let tree = Rect::from_min_max(
+        pos2(o.x + TREE_LEFT, y0 + 18.0),
+        pos2(right - 3.0, bottom - 9.0),
+    );
     p.rect_filled(winui::rect(tree), 0.0, TREE_BG());
 
     // Scroll bars (notes/ui-spec/scrollbars.md "Categories tree"): by rows vertically, by
@@ -3301,8 +3318,13 @@ pub fn categories(
     let mut selected_at: Option<(usize, Pos2)> = None;
 
     // Connector dots (#6d6d6d, every other pixel), painted first; expander boxes cover them.
-    let roots: Vec<usize> = (0..rows.len()).filter(|&k| rows[k].level == 0).collect();
-    if !source_list && let (Some(&first), Some(&last)) = (roots.first(), roots.last()) {
+    // (The source list has none.)
+    let roots: Vec<usize> = if source_list {
+        Vec::new()
+    } else {
+        (0..rows.len()).filter(|&k| rows[k].level == 0).collect()
+    };
+    if let (Some(&first), Some(&last)) = (roots.first(), roots.last()) {
         let mut y = row_top(first);
         while y <= row_top(last) + row_h / 2.0 {
             if (y - tree.top()) as i32 % 2 == 0 {
@@ -3345,16 +3367,16 @@ pub fn categories(
     let dy = ((row_h - 16.0) / 2.0).floor();
     let ex = expander_x(o.x + lead, indent);
     for (k, r) in rows.iter().enumerate() {
-        let top = row_top(k);
+        let row_y = row_top(k);
         // Rows outside the viewport (icons are not clipped by `tp`).
-        if top < area.top() || top >= area.bottom() {
+        if row_y < area.top() || row_y >= area.bottom() {
             continue;
         }
         let icon_x = o.x + icon_off(r.level);
         let text_x = icon_x + 21.0;
         let ext = text_width_font(&p, winui::tahoma(), crate::i18n::t(&r.label));
-        // Icons, text and expander sit in the middle of a row taller than 16 px.
-        let top = top + dy;
+        // Icons, text and expander sit in the middle of a row taller than 16 px: `top` is theirs.
+        let top = row_y + dy;
         // The chosen row's ink, its count's and its chevron's (over what), on the source list's
         // selection: white on the accent, the count too (the muted grey was 3.5:1 there).
         let (mut ink, mut count_ink) = (TEXT(), winui::MUTED());
@@ -3704,7 +3726,12 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, (bg, ink): (Color32
         for (dy, row) in EXPANDED.iter().enumerate() {
             for (dx, v) in row.iter().enumerate() {
                 if *v != 0x20 {
-                    winui::px_l(p, ox + 14.0 + dx as f32, top + 5.0 + dy as f32, grey(*v));
+                    winui::px_l(
+                        p,
+                        ox + CHEVRON_INK + dx as f32,
+                        top + 5.0 + dy as f32,
+                        grey(*v),
+                    );
                 }
             }
         }
@@ -3725,9 +3752,9 @@ mod tests {
     use egui::{Rect, pos2, vec2};
 
     use super::{
-        FOCUS_GRACE, FocusVerdict, MenuBarEvent, MenuEntry, MenuFocus, MenuKind, TB_ARROW_W,
-        compact_buttons, expander_x, heading_into, item_at, menu_viewport, menu_windows_key,
-        menubar_next, split_corners, toolbar_band, tree_lead, tree_row_rect,
+        CHEVRON_INK, FOCUS_GRACE, FocusVerdict, MenuBarEvent, MenuEntry, MenuFocus, MenuKind,
+        TB_ARROW_W, TREE_LEFT, compact_buttons, expander_x, heading_into, item_at, menu_viewport,
+        menu_windows_key, menubar_next, split_corners, toolbar_band, tree_lead, tree_row_rect,
     };
 
     #[test]
@@ -3746,17 +3773,17 @@ mod tests {
     fn a_source_list_chevron_sits_inside_the_chosen_row() {
         // The tree's area starts 8 px into the pane; an open chevron's pixels span 14 .. 22 from
         // its expander origin, and the chosen row's rounded fill starts 6 px into the area.
-        let (ox, indent) = (0.0, 16.0);
-        let area = Rect::from_min_size(pos2(ox + 8.0, 0.0), vec2(140.0, 300.0));
+        let ox = 0.0;
+        let area = Rect::from_min_size(pos2(ox + TREE_LEFT, 0.0), vec2(140.0, 300.0));
         let fill = tree_row_rect(area, 0.0, 24.0, true);
-        let chevron_left = expander_x(ox + tree_lead(true), indent) + 14.0;
-        assert!(
-            chevron_left >= fill.left() + 2.0,
-            "{chevron_left} vs {}",
-            fill.left()
-        );
+        // Sequoia's 16 px indent, and any other a theme picks.
+        assert_eq!(tree_lead(true, 16.0), 5.0);
+        for indent in [12.0, 16.0, 19.0, 24.0] {
+            let chevron_left = expander_x(ox + tree_lead(true, indent), indent) + CHEVRON_INK;
+            assert_eq!(chevron_left, fill.left() + 2.0, "indent {indent}");
+        }
         // The tree keeps today's place.
-        assert_eq!(tree_lead(false), 0.0);
+        assert_eq!(tree_lead(false, 16.0), 0.0);
     }
 
     #[test]
