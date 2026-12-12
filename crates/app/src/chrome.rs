@@ -2942,6 +2942,12 @@ pub fn tree_row_rect(area: Rect, k: f32, row: f32, source_list: bool) -> Rect {
     )
 }
 
+/// How much further in the source list's rows start than the tree's: its chevron (3 px from the
+/// tree's edge at a 16 px indent) then sits inside the chosen row's rounded fill, inset 6 px.
+fn tree_lead(source_list: bool) -> f32 {
+    if source_list { 5.0 } else { 0.0 }
+}
+
 /// The origin the expander glyphs (box or chevron, their patch and their hit area) are drawn
 /// from: the tree's `ox`, moved with the indent so the glyph stays beside its row's icon
 /// (today's 19 px indent leaves it where it was).
@@ -3089,7 +3095,8 @@ pub fn categories(
     };
     // The x of a level's icon (and of its text, 21 px on) from the pane's origin: 30 and 49 at
     // the default indent.
-    let icon_off = |level: usize| 11.0 + indent * (level as f32 + 1.0);
+    let lead = tree_lead(source_list);
+    let icon_off = |level: usize| lead + 11.0 + indent * (level as f32 + 1.0);
     let closed = if source_list {
         source_caption(ui, o.x + 6.0, right, y0, caption, "categories", keys)
     } else {
@@ -3247,7 +3254,7 @@ pub fn categories(
     }
 
     let dy = ((row_h - 16.0) / 2.0).floor();
-    let ex = expander_x(o.x, indent);
+    let ex = expander_x(o.x + lead, indent);
     for (k, r) in rows.iter().enumerate() {
         let top = row_top(k);
         // Rows outside the viewport (icons are not clipped by `tp`).
@@ -3259,17 +3266,21 @@ pub fn categories(
         let ext = text_width_font(&p, winui::tahoma(), crate::i18n::t(&r.label));
         // Icons, text and expander sit in the middle of a row taller than 16 px.
         let top = top + dy;
-        // The chosen row's ink and its count's, on the source list's selection.
+        // The chosen row's ink, its count's and its chevron's (over what), on the source list's
+        // selection: white on the accent, the count too (the muted grey was 3.5:1 there).
         let (mut ink, mut count_ink) = (TEXT(), winui::MUTED());
+        let mut chevron_on = (TREE_BG(), TREE_EXPANDER());
         if source_list && r.selected {
             let rc = winui::rect(tree_row_rect(area, k as f32 - first_row, row_h, true));
             let radius = crate::theme::metrics().control_radius;
             if keys {
                 let c = crate::theme::colors();
                 tp.rect_filled(rc, radius, c.tree_selection);
-                (ink, count_ink) = (c.tree_selection_text, c.selection_muted);
+                (ink, count_ink) = (c.tree_selection_text, c.tree_selection_text);
+                chevron_on = (c.tree_selection, c.tree_selection_text);
             } else {
                 tp.rect_filled(rc, radius, winui::SELECTED_INACTIVE());
+                chevron_on.0 = winui::SELECTED_INACTIVE();
             }
         } else if r.selected {
             // The inactive selection grey behind the label, in both modes (#f0f0f0 on the white
@@ -3289,7 +3300,7 @@ pub fn categories(
                 if !source_list {
                     winui::fill_l(&tp, ex + 11.0, top, ex + 26.0, top + 15.0, TREE_BG());
                 }
-                chevron(&tp, ex, top, open, r.selected);
+                chevron(&tp, ex, top, open, chevron_on);
             } else {
                 // Classic box; nothing opaque around it, so connectors run up to it.
                 expander_box(&tp, ex, top, open);
@@ -3568,7 +3579,9 @@ fn expander_box(p: &egui::Painter, ox: f32, top: f32, open: bool) {
 }
 
 /// Explorer dark-theme chevrons, pixel for pixel (spec "Expander chevrons").
-fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
+/// `bg`: what the chevron is drawn over (the tree, or the source list's chosen row); `ink`: its
+/// colour.
+fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, (bg, ink): (Color32, Color32)) {
     const COLLAPSED: [[u8; 6]; 9] = [
         [0xc9, 0x95, 0x23, 0x20, 0x20, 0x20],
         [0x8d, 0xd9, 0x97, 0x23, 0x20, 0x20],
@@ -3588,9 +3601,7 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
         [0x20, 0x20, 0x21, 0xa4, 0xff, 0xa4, 0x21, 0x20, 0x20],
         [0x20, 0x20, 0x20, 0x21, 0x53, 0x21, 0x20, 0x20, 0x20],
     ];
-    let _ = bright;
-    // Measured over the dark tree (#20) in white: coverage, so the theme's tree and ink show.
-    let (bg, ink) = (TREE_BG(), TREE_EXPANDER());
+    // Measured over the dark tree (#20) in white: coverage, so what it sits on and its ink show.
     let grey = |v: u8| {
         let a = (v as f32 - 32.0) / 223.0;
         let mix = |b: u8, i: u8| (b as f32 + (i as f32 - b as f32) * a).round() as u8;
@@ -3623,7 +3634,7 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
 mod tests {
     use crate::palette::{Metrics, ToolbarLook};
 
-    use super::{compact_buttons, expander_x, toolbar_band, tree_row_rect};
+    use super::{compact_buttons, expander_x, toolbar_band, tree_lead, tree_row_rect};
 
     #[test]
     fn the_expander_follows_the_indent() {
@@ -3635,6 +3646,23 @@ mod tests {
         for indent in [19.0, 16.0] {
             assert_eq!(11.0 + indent - (expander_x(0.0, indent) + 26.0), 4.0);
         }
+    }
+
+    #[test]
+    fn a_source_list_chevron_sits_inside_the_chosen_row() {
+        // The tree's area starts 8 px into the pane; an open chevron's pixels span 14 .. 22 from
+        // its expander origin, and the chosen row's rounded fill starts 6 px into the area.
+        let (ox, indent) = (0.0, 16.0);
+        let area = Rect::from_min_size(pos2(ox + 8.0, 0.0), vec2(140.0, 300.0));
+        let fill = tree_row_rect(area, 0.0, 24.0, true);
+        let chevron_left = expander_x(ox + tree_lead(true), indent) + 14.0;
+        assert!(
+            chevron_left >= fill.left() + 2.0,
+            "{chevron_left} vs {}",
+            fill.left()
+        );
+        // The tree keeps today's place.
+        assert_eq!(tree_lead(false), 0.0);
     }
 
     #[test]
