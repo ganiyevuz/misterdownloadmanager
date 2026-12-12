@@ -908,6 +908,16 @@ mod tests {
         // A check box's corners leave it a square: as round as a radio (6.5 on its 13 px), the
         // two read alike.
         assert!(m.check_radius <= 3.0, "{}", m.check_radius);
+        for c in [&t.light, &t.dark] {
+            // One blue for the filled parts, side by side in a window (a list's selection, the
+            // chosen sidebar row, the default button, a ticked box).
+            assert_eq!(c.tree_selection, c.selection, "dark: {}", c.dark);
+            assert_eq!(c.button_accent, c.selection, "dark: {}", c.dark);
+            assert_eq!(c.check_on, c.selection, "dark: {}", c.dark);
+            // A ticked box stands out from the window it sits on (3:1, a control's part).
+            let r = crate::derive::contrast(c.check_on, c.window);
+            assert!(r >= 3.0, "dark: {}: check / window {r:.2}", c.dark);
+        }
     }
 
     #[test]

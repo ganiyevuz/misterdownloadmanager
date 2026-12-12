@@ -55,7 +55,7 @@ surface = "#1e1e1e"
 header = "#1e1e1e"
 text = "#f2f2f4"
 accent = "#3d8dff"
-selection = "#0a5fd6"
+selection = "#1a6ff0"
 error = "#ff6961"
 warning = "#ffd60a"
 success = "#30d158"
@@ -81,18 +81,19 @@ button = "#ffffff"
 "header.sep" = "#e0e0e2"
 
 [dark]
-# The darker blue under white text: 4.5:1 and more (the accent seed, #3d8dff, is lighter for
-# links and rings).
+# One blue for every filled part (the selection, the chosen sidebar row, the default button, a
+# ticked box): white text on it at 4.5:1, and 3:1 against the window, so a ticked box stands
+# out. The accent seed, #3d8dff, is lighter, for links and rings.
 "tree-chevrons" = true
 tree = "#252527"
-"tree.selection" = "#0a64e0"
+"tree.selection" = "#1a6ff0"
 "tree.selection.text" = "#ffffff"
 button = "#5a5a5e"
 "button.border" = "#3a3a3c"
 "button.bottom" = "#2c2c2e"
-"button.accent" = "#0a64e0"
+"button.accent" = "#1a6ff0"
 "button.accent.text" = "#ffffff"
-"check.on" = "#0a64e0"
+"check.on" = "#1a6ff0"
 "check.mark" = "#ffffff"
 "list.grid" = "#38383a"
 "header.sep" = "#38383a"
